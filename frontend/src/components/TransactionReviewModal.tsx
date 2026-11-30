@@ -3,6 +3,7 @@ import { api, type UncategorizedTransactionGroup, type LeafCategoryOption } from
 import { currency } from '../lib/format'
 import { Money } from './Money'
 import { Select } from './Select'
+import { Input } from './Input'
 import { InstallmentBadge } from './Badge'
 import { ModalShell } from './ModalShell'
 import { SplitEditor, initialSplitRows, validateSplitRows, type SplitRowValue } from './SplitEditor'
@@ -28,6 +29,11 @@ type GroupItem = UncategorizedTransactionGroup['items'][number]
  * (`onSaved([id])`), o resto continua esperando categoria. */
 function useGroupActions(group: UncategorizedTransactionGroup, onSaved: (ids: string[]) => void) {
   const [categoryId, setCategoryId] = useState('')
+  // Nota (30/11, Luiz: "adiciona a descrição", igual ao modal das Últimas
+  // transações). Começa com a nota que as compras já tiverem, se for a mesma.
+  const existingNotes = [...new Set(group.items.map((i) => i.note ?? ''))]
+  const initialNote = existingNotes.length === 1 ? existingNotes[0] : ''
+  const [note, setNote] = useState(initialNote)
   const [saving, setSaving] = useState(false)
   const [mode, setMode] = useState<'idle' | 'pick' | 'split'>('idle')
   const [target, setTarget] = useState<GroupItem | null>(null)
@@ -39,6 +45,7 @@ function useGroupActions(group: UncategorizedTransactionGroup, onSaved: (ids: st
     setSaving(true)
     try {
       await api.categorizeTransactionGroup(group.ids, categoryId)
+      if (note.trim() !== initialNote) await Promise.all(group.ids.map((id) => api.updateTransactionNote(id, note.trim() || null)))
       onSaved(group.ids)
     } finally {
       setSaving(false)
@@ -84,10 +91,15 @@ function useGroupActions(group: UncategorizedTransactionGroup, onSaved: (ids: st
     }
   }
 
-  return { categoryId, setCategoryId, saving, mode, target, splitRows, setSplitRows, splitError, save, startSplit, chooseTarget, cancelSplit, saveSplit }
+  return { categoryId, setCategoryId, note, setNote, saving, mode, target, splitRows, setSplitRows, splitError, save, startSplit, chooseTarget, cancelSplit, saveSplit }
 }
 
 type GroupActions = ReturnType<typeof useGroupActions>
+
+/** De qual banco/cartão veio (30/11, Luiz: "mostre de qual banco veio"). */
+function BankLine({ group }: { group: UncategorizedTransactionGroup }) {
+  return <div className={styles.bankLine}>{group.brokers.length ? group.brokers.join(' · ') : 'Lançado à mão'}</div>
+}
 
 /** Passo "qual transação dividir?" + editor de divisão — mesmo miolo na
  * linha (dentro de um `<td colSpan>`) e no card. */
@@ -164,7 +176,7 @@ function GroupRow({
   if (a.mode !== 'idle') {
     return (
       <tr>
-        <td colSpan={6} className={styles.splitCell}>
+        <td colSpan={7} className={styles.splitCell}>
           <SplitFlow group={group} categories={categories} a={a} />
         </td>
       </tr>
@@ -173,12 +185,13 @@ function GroupRow({
 
   return (
     <tr>
-      <td>
+      <td className={styles.merchantCell}>
         {group.description}
         {/* Compra parcelada (08/09, pedido do Luiz: "deixa marcado que é
             uma compra parcelada") — sem isso a compra aparecia igualzinha
             a qualquer transação avulsa, só com a opção de categorizar. */}
         <InstallmentBadge number={group.installmentNumber} total={group.totalInstallments} />
+        <BankLine group={group} />
       </td>
       <td className={styles.numCell}>{group.count}x</td>
       <td className={styles.numCell}>{formatDate(group.lastDate)}</td>
@@ -192,6 +205,9 @@ function GroupRow({
             </option>
           ))}
         </Select>
+      </td>
+      <td>
+        <Input value={a.note} onChange={(e) => a.setNote(e.target.value)} placeholder="Nota (opcional)" className={styles.noteInput} disabled={a.saving} />
       </td>
       <td>
         <div className={styles.rowActions}>
@@ -237,6 +253,10 @@ function GroupCard({
         <InstallmentBadge number={group.installmentNumber} total={group.totalInstallments} />
       </div>
       <div className={styles.cardRow}>
+        <span className={styles.cardLabel}>Banco</span>
+        <span>{group.brokers.length ? group.brokers.join(' · ') : 'Lançado à mão'}</span>
+      </div>
+      <div className={styles.cardRow}>
         <span className={styles.cardLabel}>Compras</span>
         <span>{group.count}x</span>
       </div>
@@ -248,6 +268,7 @@ function GroupCard({
         <span className={styles.cardLabel}>Total</span>
         <span><Money>R$ {currency(group.totalAmount)}</Money></span>
       </div>
+      <Input value={a.note} onChange={(e) => a.setNote(e.target.value)} placeholder="Nota (opcional)" disabled={a.saving} />
       <div className={styles.cardActions}>
         <Select value={a.categoryId} onChange={(e) => a.setCategoryId(e.target.value)} disabled={a.saving}>
           <option value="">— escolher —</option>
@@ -316,6 +337,7 @@ export function TransactionReviewModal({ onClose }: { onClose: () => void }) {
                 <th>Última</th>
                 <th>Total</th>
                 <th>Categoria</th>
+                <th>Nota</th>
                 <th></th>
               </tr>
             </thead>

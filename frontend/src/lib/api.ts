@@ -91,7 +91,9 @@ export interface UncategorizedTransactionGroup {
   ids: string[]
   // Cada transação do grupo (mais recente primeiro) — pra escolher qual
   // dividir quando o grupo tem mais de uma.
-  items: { id: string; amount: number; date: string }[]
+  items: { id: string; amount: number; date: string; broker: string | null; note: string | null }[]
+  // Bancos/cartões de onde vieram as compras do grupo (30/11).
+  brokers: string[]
   installmentNumber: number | null
   totalInstallments: number | null
 }

@@ -2710,6 +2710,17 @@ Luiz: *"Ampliar o conector MCP do Command OS para TODAS as áreas... Todo númer
   - em reais, o investido variou −240 em out e +114 em nov.
 - **TAP (C6, 10x):** 3 parcelas casadas com a compra (a última de set/26) e 5 pela frente. As de out e nov não estão ligadas à compra.
 
+### Compras sem categoria: banco e nota no modal (30/11)
+
+Luiz: *"a modal que abre [pelo aviso de categorizar] é um pouco diferente da modal que abre quando eu clico na compra, na listagem Últimas transações, que está mais completa. Adiciona a descrição e mostra de qual banco veio."*
+
+- `GET /transactions/uncategorized-groups` agora manda, em cada compra, o banco/cartão (`broker`) e a `note`. Cada grupo também traz `brokers`, a lista de bancos de onde vieram as compras.
+- No modal "Compras sem categoria" (`TransactionReviewModal`):
+  - o banco aparece embaixo do comerciante; no celular, aparece numa linha "Banco" do card;
+  - entrou um campo **Nota (opcional)**, o mesmo do modal das Últimas transações. Ele é salvo junto com a categoria em todas as compras do grupo, e só quando muda. Se as compras do grupo já tinham a mesma nota, o campo abre com ela.
+  - Compra lançada à mão, sem banco, mostra "Lançado à mão".
+- Conferido numa cópia de produção: a categoria e a nota foram gravadas juntas, e o layout funciona no desktop e no celular.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.

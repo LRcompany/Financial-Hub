@@ -63,6 +63,7 @@ transactionsRouter.get("/transactions/uncategorized-groups", async (_req, res) =
     // sua; `categoryId` da Transaction em si continua null pra sempre
     // (nunca é usado depois do split), mas ela não é mais "sem categoria".
     where: { categoryId: null, type: "expense", isTransfer: false, date: { gte: CATEGORIZATION_TRACKING_START }, splits: { none: {} } },
+    include: { broker: { select: { name: true } } },
     orderBy: { date: "desc" },
   });
 
@@ -75,7 +76,9 @@ transactionsRouter.get("/transactions/uncategorized-groups", async (_req, res) =
       // Cada transação do grupo com seu valor (23/09) — "Dividir" num grupo
       // de 2+ precisa saber QUAL transação dividir (ex: dois Pix pro mesmo
       // CNPJ, R$580 e R$1,10, caindo no mesmo grupo por terem o mesmo nome).
-      items: { id: string; amount: number; date: Date }[];
+      // Banco/cartão e nota de cada compra (30/11, Luiz: "mostre de qual
+      // banco veio" e a nota, igual ao modal das Últimas transações).
+      items: { id: string; amount: number; date: Date; broker: string | null; note: string | null }[];
       lastDate: Date;
       installmentNumber: number | null;
       totalInstallments: number | null;
@@ -88,7 +91,7 @@ transactionsRouter.get("/transactions/uncategorized-groups", async (_req, res) =
     const existing = groups.get(key);
     if (existing) {
       existing.ids.push(t.id);
-      existing.items.push({ id: t.id, amount: t.amount, date: t.date });
+      existing.items.push({ id: t.id, amount: t.amount, date: t.date, broker: t.broker?.name ?? null, note: t.note });
       existing.totalAmount += t.amount;
       if (t.date > existing.lastDate) existing.lastDate = t.date;
     } else {
@@ -100,7 +103,7 @@ transactionsRouter.get("/transactions/uncategorized-groups", async (_req, res) =
         description: t.description,
         totalAmount: t.amount,
         ids: [t.id],
-        items: [{ id: t.id, amount: t.amount, date: t.date }],
+        items: [{ id: t.id, amount: t.amount, date: t.date, broker: t.broker?.name ?? null, note: t.note }],
         lastDate: t.date,
         installmentNumber: t.installmentNumber,
         totalInstallments: t.totalInstallments,
@@ -116,6 +119,7 @@ transactionsRouter.get("/transactions/uncategorized-groups", async (_req, res) =
       lastDate: g.lastDate,
       ids: g.ids,
       items: g.items,
+      brokers: [...new Set(g.items.map((i) => i.broker).filter((b): b is string => !!b))],
       installmentNumber: g.installmentNumber,
       totalInstallments: g.totalInstallments,
     }))
