@@ -2721,6 +2721,15 @@ Luiz: *"a modal que abre [pelo aviso de categorizar] é um pouco diferente da mo
   - Compra lançada à mão, sem banco, mostra "Lançado à mão".
 - Conferido numa cópia de produção: a categoria e a nota foram gravadas juntas, e o layout funciona no desktop e no celular.
 
+### Editar projeto (01/12)
+
+Luiz: *"quando eu adiciono o projeto, me coloca a opção de editar ele, às vezes os valores mudam."*
+
+- Cada projeto ganhou um **lápis** ao lado do status, em qualquer status. Ele abre o mesmo formulário do "Novo projeto", já preenchido: cliente, nome, início, fim, valor em R$, nº de parcelas, nota fiscal, moeda e valor em US$/€.
+- Salvar usa `PUT /projects/:id`. Recebimentos já lançados não mudam; só os números do contrato.
+- `PUT /projects/:id` passou a aceitar `clientId`, para trocar o cliente.
+- Conferido numa cópia de produção: o valor em US$ mudou e as datas continuaram iguais, sem deslocar dia.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.

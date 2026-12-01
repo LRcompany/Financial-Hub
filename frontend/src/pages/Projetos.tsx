@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   RotateCcw,
   Ban,
+  Pencil,
 } from 'lucide-react'
 import {
   api,
@@ -254,6 +255,7 @@ export function Projetos() {
             <ProjectCard
               key={p.id}
               project={p}
+              clients={clients}
               suppliers={suppliers}
               expanded={expandedId === p.id}
               onToggle={() => setExpandedId(expandedId === p.id ? null : p.id)}
@@ -344,20 +346,34 @@ export function Projetos() {
   )
 }
 
-// ---------- Novo projeto ----------
+// ---------- Novo projeto / editar projeto ----------
 
-function NewProjectForm({ clients, onCancel, onSaved }: { clients: Client[]; onCancel: () => void; onSaved: () => void }) {
-  const [clientChoice, setClientChoice] = useState(clients[0]?.id ?? NEW_CLIENT)
+/** Mesmo formulário pra criar e editar (01/12, Luiz: "me coloca a opção de
+ * editar ele, às vezes os valores mudam"). Com `project`, abre preenchido e
+ * salva por cima (PUT); recebimentos já lançados não mudam. */
+function NewProjectForm({
+  clients,
+  project,
+  onCancel,
+  onSaved,
+}: {
+  clients: Client[]
+  project?: ProjectListItem
+  onCancel: () => void
+  onSaved: () => void
+}) {
+  const editing = !!project
+  const [clientChoice, setClientChoice] = useState(project?.client.id ?? clients[0]?.id ?? NEW_CLIENT)
   const [newClientName, setNewClientName] = useState('')
   const [newClientForeign, setNewClientForeign] = useState(false)
-  const [name, setName] = useState('')
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
-  const [contractValue, setContractValue] = useState('')
-  const [hasInvoice, setHasInvoice] = useState(true)
-  const [installmentCount, setInstallmentCount] = useState('1')
-  const [contractValueForeign, setContractValueForeign] = useState('')
-  const [contractCurrency, setContractCurrency] = useState<'USD' | 'EUR'>('USD')
+  const [name, setName] = useState(project?.name ?? '')
+  const [startDate, setStartDate] = useState(project?.startDate.slice(0, 10) ?? '')
+  const [endDate, setEndDate] = useState(project?.endDate?.slice(0, 10) ?? '')
+  const [contractValue, setContractValue] = useState(project ? String(project.contractValue) : '')
+  const [hasInvoice, setHasInvoice] = useState(project?.hasInvoice ?? true)
+  const [installmentCount, setInstallmentCount] = useState(String(project?.installmentCount ?? 1))
+  const [contractValueForeign, setContractValueForeign] = useState(project?.contractValueForeign != null ? String(project.contractValueForeign) : '')
+  const [contractCurrency, setContractCurrency] = useState<'USD' | 'EUR'>(project?.currency === 'EUR' ? 'EUR' : 'USD')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -400,7 +416,7 @@ function NewProjectForm({ clients, onCancel, onSaved }: { clients: Client[]; onC
         const client = await api.createClient({ name: newClientName.trim(), isForeign: newClientForeign })
         clientId = client.id
       }
-      await api.createProject({
+      const input = {
         clientId,
         name: name.trim(),
         startDate,
@@ -410,7 +426,9 @@ function NewProjectForm({ clients, onCancel, onSaved }: { clients: Client[]; onC
         installmentCount: Number(installmentCount) || 1,
         contractValueForeign: isForeignClient && contractValueForeign ? Number(contractValueForeign) : null,
         currency: isForeignClient && contractValueForeign ? contractCurrency : null,
-      })
+      }
+      if (project) await api.updateProject(project.id, input)
+      else await api.createProject(input)
       onSaved()
     } catch (err) {
       setError((err as Error).message)
@@ -421,7 +439,8 @@ function NewProjectForm({ clients, onCancel, onSaved }: { clients: Client[]; onC
 
   return (
     <ModalShell
-      title="Novo projeto"
+      title={editing ? 'Editar projeto' : 'Novo projeto'}
+      subtitle={editing ? 'Recebimentos já lançados não mudam.' : undefined}
       onClose={onCancel}
       footer={
         <>
@@ -505,12 +524,14 @@ function NewProjectForm({ clients, onCancel, onSaved }: { clients: Client[]; onC
 
 function ProjectCard({
   project,
+  clients,
   suppliers,
   expanded,
   onToggle,
   onChanged,
 }: {
   project: ProjectListItem
+  clients: Client[]
   suppliers: Supplier[]
   expanded: boolean
   onToggle: () => void
@@ -518,6 +539,7 @@ function ProjectCard({
 }) {
   const [detail, setDetail] = useState<ProjectDetail | null>(null)
   const [loadingDetail, setLoadingDetail] = useState(false)
+  const [editing, setEditing] = useState(false)
 
   function loadDetail() {
     setLoadingDetail(true)
@@ -570,6 +592,18 @@ function ProjectCard({
 
   return (
     <div className={`${cards.card} ${project.status === 'finalizado' ? styles.cardFinalizado : ''}`}>
+      {editing && (
+        <NewProjectForm
+          clients={clients}
+          project={project}
+          onCancel={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false)
+            setDetail(null)
+            onChanged()
+          }}
+        />
+      )}
       <div className={styles.projectHeaderRow} onClick={onToggle}>
         {expanded ? <ChevronDown size={16} strokeWidth={2} /> : <ChevronRight size={16} strokeWidth={2} />}
         <div className={styles.projectHeaderBody}>
@@ -581,6 +615,9 @@ function ProjectCard({
             </span>
             <div className={styles.projectHeaderActions} onClick={(e) => e.stopPropagation()}>
               <span className={`${styles.statusChip} ${statusClass}`}>{STATUS_LABEL[project.status]}</span>
+              <IconButton variant="ghost" onClick={() => setEditing(true)} aria-label="Editar projeto" title="Editar projeto">
+                <Pencil size={14} strokeWidth={2} />
+              </IconButton>
               {project.status === 'finalizado' && project.closedManually && (
                 <IconButton
                   variant="ghost"

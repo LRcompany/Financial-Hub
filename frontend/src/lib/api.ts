@@ -916,6 +916,7 @@ export const api = {
   updateProject: (
     id: string,
     input: Partial<{
+      clientId: string
       name: string
       startDate: string
       endDate: string | null

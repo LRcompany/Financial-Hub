@@ -312,8 +312,14 @@ projectsRouter.post("/projects", async (req, res) => {
 });
 
 projectsRouter.put("/projects/:id", async (req, res) => {
-  const { name, startDate, endDate, contractValue, hasInvoice, installmentCount, status, contractValueForeign, currency, closedManually } = req.body ?? {};
+  const { clientId, name, startDate, endDate, contractValue, hasInvoice, installmentCount, status, contractValueForeign, currency, closedManually } = req.body ?? {};
   const data: Record<string, unknown> = {};
+  // Editar projeto (01/12, Luiz: "me coloca a opção de editar, às vezes os
+  // valores mudam") — inclusive trocar o cliente.
+  if (clientId !== undefined) {
+    if (!(await prisma.client.findUnique({ where: { id: clientId } }))) return res.status(404).json({ error: "Cliente não encontrado" });
+    data.clientId = clientId;
+  }
   // Finalizar/reabrir à mão (06/10) — ver `projectClosure`.
   if (closedManually !== undefined) data.closedManuallyAt = closedManually ? new Date() : null;
   if (name !== undefined) data.name = name;
