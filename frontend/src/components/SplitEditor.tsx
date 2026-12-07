@@ -2,8 +2,8 @@ import { Trash2 } from 'lucide-react'
 import { type LeafCategoryOption } from '../lib/api'
 import { currency } from '../lib/format'
 import { Input } from './Input'
-import { Select } from './Select'
 import styles from './SplitEditor.module.css'
+import { CategoryPicker } from './CategoryPicker'
 
 export interface SplitRowValue {
   categoryId: string
@@ -82,22 +82,14 @@ export function SplitEditor({
     <div className={styles.splitBlock}>
       {rows.map((row, i) => (
         <div className={styles.splitRow} key={i}>
-          <Select
+          <CategoryPicker
             aria-label="Categoria"
             value={row.categoryId}
-            onChange={(e) => updateRow(i, 'categoryId', e.target.value)}
+            onChange={(id) => updateRow(i, 'categoryId', id)}
+            categories={categories}
             disabled={disabled}
             className={styles.splitCategorySelect}
-          >
-            <option value="" disabled>
-              Categoria
-            </option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.path}
-              </option>
-            ))}
-          </Select>
+          />
           <Input
             aria-label="Valor"
             type="number"

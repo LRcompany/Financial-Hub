@@ -2730,6 +2730,16 @@ Luiz: *"quando eu adiciono o projeto, me coloca a opção de editar ele, às vez
 - `PUT /projects/:id` passou a aceitar `clientId`, para trocar o cliente.
 - Conferido numa cópia de produção: o valor em US$ mudou e as datas continuaram iguais, sem deslocar dia.
 
+### Busca de categoria no lugar do dropdown (07/12)
+
+Luiz: *"em vez de ser um dropdown, adicione um campo de busca, assim fica mais fácil encontrar as categorias. Atualize isso onde estiver com esse dropdown."*
+
+- Componente único `CategoryPicker` (`frontend/src/components/CategoryPicker.tsx`) substitui o `<Select>` de categoria em todo lugar: Compras sem categoria (`TransactionReviewModal`), Parcelas (`InstallmentReviewModal`), Saúde dos dados (`DataHealthPanel`), Nova transação (`TransactionModal`), editar transação (`TransactionEditModal`) e Dividir em categorias (`SplitEditor`).
+- Digitar filtra pelo caminho inteiro, sem acento e com as palavras em qualquer ordem ("farmacia" acha "Saúde > Farmácia"; "casa itens" acha "Moradia > Itens de Casa"). ↑/↓ andam, Enter escolhe, Esc fecha só a lista (não o modal).
+- A lista abre num portal (`position: fixed`), então não é cortada por tabela ou modal; abre pra cima quando falta espaço embaixo.
+- Nas parcelas continua existindo "— sem categoria —" para limpar.
+- Conferido numa cópia de produção, no desktop e no celular: compras sem categoria, dividir e editar transação.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.

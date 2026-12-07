@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ShieldCheck, ShieldAlert, AlertTriangle, Info } from 'lucide-react'
 import { api, type DataHealth, type DataHealthIssue, type DataHealthItem, type LeafCategoryOption } from '../lib/api'
-import { Select } from './Select'
 import { ManualPositionsModal } from './ManualPositionsModal'
 import cards from '../styles/cards.module.css'
 import styles from './DataHealthPanel.module.css'
+import { CategoryPicker } from './CategoryPicker'
 
 // Avisos de "revisar" onde o item é um lançamento repetido — dá pra apagar.
 const DELETABLE = new Set(['manual-repete-pluggy', 'pluggy-repetido'])
@@ -162,14 +162,7 @@ function ItemActions({
   if (issue.action === 'categorize') {
     return (
       <span className={styles.itemActions}>
-        <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={styles.categorySelect} disabled={disabled}>
-          <option value="">— categoria —</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.path}
-            </option>
-          ))}
-        </Select>
+        <CategoryPicker value={categoryId} onChange={setCategoryId} categories={categories} className={styles.categorySelect} disabled={disabled} />
         <button
           type="button"
           className={styles.primaryBtn}

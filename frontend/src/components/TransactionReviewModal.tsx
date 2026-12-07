@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import { api, type UncategorizedTransactionGroup, type LeafCategoryOption } from '../lib/api'
 import { currency } from '../lib/format'
 import { Money } from './Money'
-import { Select } from './Select'
 import { Input } from './Input'
 import { InstallmentBadge } from './Badge'
 import { ModalShell } from './ModalShell'
 import { SplitEditor, initialSplitRows, validateSplitRows, type SplitRowValue } from './SplitEditor'
 import styles from './TransactionReviewModal.module.css'
 import splitStyles from './SplitEditor.module.css'
+import { CategoryPicker } from './CategoryPicker'
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
@@ -197,14 +197,7 @@ function GroupRow({
       <td className={styles.numCell}>{formatDate(group.lastDate)}</td>
       <td className={styles.numCell}><Money>R$ {currency(group.totalAmount)}</Money></td>
       <td>
-        <Select value={a.categoryId} onChange={(e) => a.setCategoryId(e.target.value)} className={styles.categorySelect} disabled={a.saving}>
-          <option value="">— escolher —</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.path}
-            </option>
-          ))}
-        </Select>
+        <CategoryPicker value={a.categoryId} onChange={a.setCategoryId} categories={categories} className={styles.categorySelect} disabled={a.saving} />
       </td>
       <td>
         <Input value={a.note} onChange={(e) => a.setNote(e.target.value)} placeholder="Nota (opcional)" className={styles.noteInput} disabled={a.saving} />
@@ -270,14 +263,7 @@ function GroupCard({
       </div>
       <Input value={a.note} onChange={(e) => a.setNote(e.target.value)} placeholder="Nota (opcional)" disabled={a.saving} />
       <div className={styles.cardActions}>
-        <Select value={a.categoryId} onChange={(e) => a.setCategoryId(e.target.value)} disabled={a.saving}>
-          <option value="">— escolher —</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.path}
-            </option>
-          ))}
-        </Select>
+        <CategoryPicker value={a.categoryId} onChange={a.setCategoryId} categories={categories} disabled={a.saving} />
         <button className={styles.saveBtn} onClick={a.save} disabled={!a.categoryId || a.saving}>
           Salvar
         </button>

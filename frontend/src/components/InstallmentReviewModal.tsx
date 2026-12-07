@@ -4,6 +4,7 @@ import { Input } from './Input'
 import { Select } from './Select'
 import { ModalShell } from './ModalShell'
 import styles from './InstallmentReviewModal.module.css'
+import { CategoryPicker } from './CategoryPicker'
 
 const OTHER = '__other__'
 
@@ -186,14 +187,7 @@ function GroupRow({ group, knownCards, categories, onSaved, onDeleted }: GroupFo
         )}
       </td>
       <td>
-        <Select value={categoryChoice} onChange={(e) => setCategoryChoice(e.target.value)} className={styles.categorySelect} disabled={saving}>
-          <option value="">— sem categoria —</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.path}
-            </option>
-          ))}
-        </Select>
+        <CategoryPicker value={categoryChoice} onChange={setCategoryChoice} categories={categories} emptyLabel="— sem categoria —" className={styles.categorySelect} disabled={saving} />
       </td>
       <td className={styles.actionsCell}>
         <button className={styles.saveBtn} onClick={save} disabled={!dirty || saving}>
@@ -288,14 +282,7 @@ function GroupCard({ group, knownCards, categories, onSaved, onDeleted }: GroupF
 
       <div className={styles.cardField}>
         <span className={styles.cardLabel}>Categoria</span>
-        <Select value={categoryChoice} onChange={(e) => setCategoryChoice(e.target.value)} disabled={saving}>
-          <option value="">— sem categoria —</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.path}
-            </option>
-          ))}
-        </Select>
+        <CategoryPicker value={categoryChoice} onChange={setCategoryChoice} categories={categories} emptyLabel="— sem categoria —" disabled={saving} />
       </div>
 
       <div className={styles.cardActions}>

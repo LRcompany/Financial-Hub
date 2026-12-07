@@ -4,6 +4,7 @@ import { Input } from './Input'
 import { Select } from './Select'
 import { ModalShell } from './ModalShell'
 import styles from './ContributionModal.module.css'
+import { CategoryPicker } from './CategoryPicker'
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10)
@@ -97,13 +98,7 @@ export function TransactionModal({ onClose, onSaved }: { onClose: () => void; on
             <Input label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
 
-          <Select label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.path}
-              </option>
-            ))}
-          </Select>
+          <CategoryPicker label="Categoria" value={categoryId} onChange={setCategoryId} categories={categories} />
 
           <Select label="Banco/corretora de origem (opcional)" value={brokerId} onChange={(e) => setBrokerId(e.target.value)}>
             <option value="">Não informado</option>

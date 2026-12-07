@@ -3,12 +3,12 @@ import { api, type Transaction, type LeafCategoryOption } from '../lib/api'
 import { currency } from '../lib/format'
 import { Money } from './Money'
 import { Input } from './Input'
-import { Select } from './Select'
 import { InstallmentBadge } from './Badge'
 import { ModalShell } from './ModalShell'
 import { SplitEditor, initialSplitRows, validateSplitRows, type SplitRowValue } from './SplitEditor'
 import styles from './TransactionEditModal.module.css'
 import splitStyles from './SplitEditor.module.css'
+import { CategoryPicker } from './CategoryPicker'
 
 function formatFullDate(iso: string): string {
   return new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
@@ -201,16 +201,7 @@ export function TransactionEditModal({
         </div>
       ) : (
         <>
-          <Select label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} disabled={saving}>
-            <option value="" disabled>
-              Sem categoria
-            </option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.path}
-              </option>
-            ))}
-          </Select>
+          <CategoryPicker label="Categoria" value={categoryId} onChange={setCategoryId} categories={categories} disabled={saving} />
           {/* Boleto/fatura que junta mais de uma categoria (aluguel+água+
               gás+internet+seguro, ex.) — pedido do Luiz, 14/09. */}
           <button
