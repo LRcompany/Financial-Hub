@@ -221,6 +221,7 @@ export interface BudgetSummary {
     daysLeft: number
     installmentsThisMonth: number
     variableSpentUntilYesterday: number
+    variableSpentToday: number
   } | null
   // Gasto projetado (20/11): já lançado + contas com meta ainda não lançadas
   // no mês. null fora do mês corrente.

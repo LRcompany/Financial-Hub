@@ -10,7 +10,8 @@ export function FreeTodayLine({ budget, className }: { budget: BudgetSummary; cl
   if (!f) return null
   const formula =
     `(meta R$ ${currency(f.goal)} × dias do mês − gasto variável até ontem R$ ${currency(f.variableSpentUntilYesterday)}` +
-    ` − parcelas do mês R$ ${currency(f.installmentsThisMonth)}) ÷ ${f.daysLeft} dia${f.daysLeft === 1 ? '' : 's'} que faltam, contando hoje.` +
+    ` − parcelas do mês R$ ${currency(f.installmentsThisMonth)}) ÷ ${f.daysLeft} dia${f.daysLeft === 1 ? '' : 's'} que faltam, contando hoje` +
+    ` − já gasto hoje R$ ${currency(f.variableSpentToday)}.` +
     ' Aluguel, contas e o que estiver "fora da meta diária" em Categorias não entram.'
   return (
     <div className={className} title={formula}>

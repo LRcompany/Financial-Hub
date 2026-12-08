@@ -39,10 +39,24 @@ export function goalSpendOfDay(items: DailyItem[], day: number, share: number): 
   return items.filter((i) => i.counts && !i.isInstallment && i.day === day).reduce((s, i) => s + i.amount, 0) + share;
 }
 
-/** Livre pra gastar hoje. Negativo = já passou (a tela mostra "passou R$ X"). */
+/** Gasto variável (sem parcela) que conta pra meta, nos dias que `pick` aceita. */
+export function variableSpent(items: DailyItem[], pick: (day: number) => boolean): number {
+  return items.filter((i) => i.counts && !i.isInstallment && pick(i.day)).reduce((s, i) => s + i.amount, 0);
+}
+
+/**
+ * Livre pra gastar hoje = o que cabe por dia no resto do mês (calculado com o
+ * gasto até ontem) MENOS o que já saiu hoje. Negativo = já passou (a tela
+ * mostra "passou R$ X").
+ *
+ * 08/12, Luiz: o gráfico mostrava R$ 1.404 gastos hoje e o texto dizia
+ * "passou R$ 121" — antes o gasto do próprio dia não era descontado, o número
+ * ficava parado o dia inteiro. "claro né... isso não é óbvio?"
+ */
 export function freeToSpendToday(goal: number, daysInMonth: number, today: number, items: DailyItem[]): number {
-  const spentUntilYesterday = items.filter((i) => i.counts && !i.isInstallment && i.day < today).reduce((s, i) => s + i.amount, 0);
+  const spentUntilYesterday = variableSpent(items, (d) => d < today);
+  const spentToday = variableSpent(items, (d) => d === today);
   const installments = items.filter((i) => i.counts && i.isInstallment).reduce((s, i) => s + i.amount, 0);
   const daysLeft = daysInMonth - today + 1;
-  return (goal * daysInMonth - spentUntilYesterday - installments) / daysLeft;
+  return (goal * daysInMonth - spentUntilYesterday - installments) / daysLeft - spentToday;
 }

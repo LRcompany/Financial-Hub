@@ -17,10 +17,26 @@ describe("livre pra gastar hoje", () => {
     const items: DailyItem[] = [
       { day: 5, amount: 4400, isInstallment: false, counts: false }, // aluguel
       { day: 3, amount: 300, isInstallment: false, counts: true },
-      { day: 11, amount: 999, isInstallment: false, counts: true }, // hoje: não entra no "até ontem"
     ];
     // (150×30 − 300) ÷ (30 − 11 + 1)
     expect(freeToSpendToday(150, 30, 11, items)).toBeCloseTo(210, 2);
+  });
+  it("o que já saiu hoje sai do livre de hoje (08/12)", () => {
+    const items: DailyItem[] = [
+      { day: 3, amount: 300, isInstallment: false, counts: true },
+      { day: 11, amount: 40, isInstallment: false, counts: true }, // hoje
+      { day: 11, amount: 500, isInstallment: false, counts: false }, // hoje, fora da meta
+    ];
+    // (150×30 − 300) ÷ 20 − 40
+    expect(freeToSpendToday(150, 30, 11, items)).toBeCloseTo(170, 2);
+  });
+  it("caso real de 08/12: R$ 1.234,75 hoje vira 'passou R$ 1.356,01'", () => {
+    const items: DailyItem[] = [
+      { day: 1, amount: 2301.26, isInstallment: false, counts: true },
+      { day: 15, amount: 5258.97, isInstallment: true, counts: true },
+      { day: 8, amount: 1234.75, isInstallment: false, counts: true },
+    ];
+    expect(freeToSpendToday(150, 31, 8, items)).toBeCloseTo(-1356.01, 2);
   });
   it("estourou: fica negativo (tela mostra 'passou R$ X')", () => {
     const items: DailyItem[] = [{ day: 2, amount: 5000, isInstallment: false, counts: true }];

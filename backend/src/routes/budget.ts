@@ -4,7 +4,7 @@ import { reinforceRule, categoryPath } from "../services/categorization.js";
 import { expenseLedger, sumByCategory, ledgerTotal, purchaseBase, buildInstallmentPositions, type LedgerItem } from "../services/ledger.js";
 import { propagateFromRows } from "../services/purchases.js";
 import { brDayString } from "../services/dates.js";
-import { countsForDailyGoal, freeToSpendToday, installmentShare, type DailyItem } from "../services/dailyAllowance.js";
+import { countsForDailyGoal, freeToSpendToday, installmentShare, variableSpent, type DailyItem } from "../services/dailyAllowance.js";
 
 export const budgetRouter = Router();
 
@@ -249,9 +249,8 @@ budgetRouter.get("/budget-summary", async (req, res) => {
           goal: todayGoal,
           daysLeft: daysInMonth - Number(brToday.slice(8, 10)) + 1,
           installmentsThisMonth: monthInstallments,
-          variableSpentUntilYesterday: goalItems
-            .filter((i) => i.counts && !i.isInstallment && i.day < Number(brToday.slice(8, 10)))
-            .reduce((s, i) => s + i.amount, 0),
+          variableSpentUntilYesterday: variableSpent(goalItems, (d) => d < Number(brToday.slice(8, 10))),
+          variableSpentToday: variableSpent(goalItems, (d) => d === Number(brToday.slice(8, 10))),
         }
       : null;
 

@@ -2740,6 +2740,15 @@ Luiz: *"em vez de ser um dropdown, adicione um campo de busca, assim fica mais f
 - Nas parcelas continua existindo "— sem categoria —" para limpar.
 - Conferido numa cópia de produção, no desktop e no celular: compras sem categoria, dividir e editar transação.
 
+### "Livre para gastar hoje" desconta o que já saiu hoje (08/12)
+
+Luiz: o gráfico mostrava R$ 1.404,39 gastos hoje e o texto dizia "passou R$ 121", o que não fazia sentido.
+
+- Antes, a conta só usava o gasto **até ontem**, então o número ficava parado o dia inteiro, por mais que ele gastasse.
+- Agora: (meta × dias do mês − gasto variável até ontem − parcelas do mês) ÷ dias que faltam, contando hoje, **− gasto variável de hoje**. As parcelas continuam descontadas uma vez só, do mês inteiro.
+- Em 08/12: −R$ 121,26 − R$ 1.234,75 = "passou R$ 1.356,01".
+- `freeToday` ganhou `variableSpentToday`, e o tooltip mostra a parcela "− já gasto hoje".
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.
