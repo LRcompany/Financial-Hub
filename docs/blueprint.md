@@ -2755,6 +2755,7 @@ Luiz: *"eu cobro em dólar e recebo em euro. Logo apenas o recebimento eu posso 
 
 - `ProjectReceipt` ganhou `currency` (moeda em que vieram bruto, tarifa e IOF; null = a do contrato) e `settledForeign` (quanto da fatura, na moeda do contrato, aquele recebimento quita). Migration `20261209120000_receipt_currency`.
 - No "Novo recebimento" de projeto estrangeiro há o campo **Moeda recebida** (US$/€), que começa na moeda do contrato. Se for diferente, aparece **"Quanto da fatura isso quita (US$)"**, que é obrigatório.
+- **Atualização do mesmo dia:** o campo "quanto quita" saiu. Luiz: *"não existe o quanto da fatura isso quita, porque eu sempre vou receber o valor total convertido"*. Agora o backend grava em `settledForeign` a parcela inteira, ou seja, contrato ÷ nº de parcelas, sem passar do que ainda falta (`fullInstallmentForeign`). A tela só mostra "Conta como a parcela inteira da fatura: US$ X". Por isso o **nº de parcelas do projeto precisa estar certo**: o DESIGN FEE tem 1 parcela cadastrada, mas foi pago em 2.
 - O progresso e o fechamento do contrato somam `settledForeign ?? grossAmountForeign` (`settledInContractCurrency`). O valor é digitado, nunca convertido por cotação, e o contrato continua fechando exato em US$.
 - A lista de recebimentos mostra "€ 1.360 bruto − … · quita US$ 1.580".
 - O conector MCP (`recebimentos`) traz a moeda recebida e, quando ela difere da do contrato, também `moeda_do_contrato` e `quita_na_moeda_do_contrato`.

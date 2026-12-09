@@ -149,6 +149,19 @@ type ClosureProject = {
   receipts: { amount: number; paymentDate: Date; grossAmountForeign: number | null; settledForeign?: number | null }[];
 };
 
+/** Parcela inteira na moeda do contrato (contrato ÷ nº de parcelas), sem passar do que falta. */
+export function fullInstallmentForeign(p: {
+  contractValueForeign: number | null;
+  installmentCount: number;
+  receipts: { grossAmountForeign: number | null; settledForeign?: number | null }[];
+}): number | null {
+  if (p.contractValueForeign == null) return null;
+  const already = p.receipts.reduce((s, r) => s + settledInContractCurrency(r), 0);
+  const remaining = Math.max(0, p.contractValueForeign - already);
+  const installment = p.contractValueForeign / Math.max(1, p.installmentCount);
+  return Math.round(Math.min(installment, remaining) * 100) / 100;
+}
+
 /** Quanto o recebimento quita do contrato, na moeda do contrato (09/12: pode ter vindo em outra moeda). */
 export function settledInContractCurrency(r: { grossAmountForeign: number | null; settledForeign?: number | null }): number {
   return r.settledForeign ?? r.grossAmountForeign ?? 0;
@@ -378,16 +391,17 @@ projectsRouter.post("/project-receipts", async (req, res) => {
   if (!projectId || typeof amount !== "number" || !paymentDate) {
     return res.status(400).json({ error: "Campos obrigatórios: projectId, amount, paymentDate" });
   }
-  const project = await prisma.project.findUnique({ where: { id: projectId }, include: { client: true } });
+  const project = await prisma.project.findUnique({ where: { id: projectId }, include: { client: true, receipts: true } });
   if (!project) return res.status(404).json({ error: "Projeto não encontrado" });
-  // Moeda recebida ≠ moeda do contrato (09/12): precisa dizer quanto da fatura quita.
+  // Moeda recebida ≠ moeda do contrato (09/12): o recebimento quita a parcela
+  // inteira (Luiz: "eu sempre vou receber o valor total convertido").
   const receiptCurrency = currency && currency !== project.currency ? currency : null;
+  let settles: number | null = null;
   if (receiptCurrency) {
     if (!project.currency) return res.status(400).json({ error: "Projeto em R$ não tem moeda de recebimento" });
     if (!isForeignCurrency(receiptCurrency)) return res.status(400).json({ error: "Moeda recebida precisa ser USD ou EUR" });
-    if (typeof settledForeign !== "number" || !(settledForeign > 0)) {
-      return res.status(400).json({ error: `Diga quanto da fatura (${project.currency}) esse recebimento quita` });
-    }
+    settles = typeof settledForeign === "number" && settledForeign > 0 ? settledForeign : fullInstallmentForeign(project);
+    if (settles == null) return res.status(400).json({ error: "Projeto sem valor do contrato na moeda estrangeira" });
   }
 
   const category = await getOrCreateClientIncomeCategory(project.client.name);
@@ -402,7 +416,7 @@ projectsRouter.post("/project-receipts", async (req, res) => {
       feeAmount: typeof feeAmount === "number" ? feeAmount : null,
       iofAmount: typeof iofAmount === "number" ? iofAmount : null,
       currency: receiptCurrency,
-      settledForeign: receiptCurrency ? settledForeign : null,
+      settledForeign: settles,
     },
   });
   await prisma.transaction.create({

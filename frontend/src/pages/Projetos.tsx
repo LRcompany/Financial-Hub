@@ -843,22 +843,24 @@ function AddReceiptModal({ detail, onClose, onSaved }: { detail: ProjectDetail; 
   const [feeAmount, setFeeAmount] = useState('')
   const [iofAmount, setIofAmount] = useState('')
   // Moeda recebida (09/12, Luiz: "eu cobro em dólar e recebo em euro") —
-  // começa na do contrato; trocando, pede quanto da fatura isso quita.
+  // começa na do contrato; em outra moeda, quita a parcela inteira ("eu
+  // sempre vou receber o valor total convertido") — mesma conta do backend
+  // (`fullInstallmentForeign`).
   const [receivedCurrency, setReceivedCurrency] = useState<string>(detail.currency ?? 'USD')
-  const [settledForeign, setSettledForeign] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const isForeign = Boolean(detail.currency)
   const otherCurrency = isForeign && receivedCurrency !== detail.currency
+  const settles = (() => {
+    if (detail.contractValueForeign == null) return null
+    const already = detail.receipts.reduce((sum, r) => sum + (r.settledForeign ?? r.grossAmountForeign ?? 0), 0)
+    return Math.min(detail.contractValueForeign / Math.max(1, detail.installmentCount), Math.max(0, detail.contractValueForeign - already))
+  })()
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!amount || !paymentDate) return
-    if (otherCurrency && !(Number(settledForeign) > 0)) {
-      setError(`Diga quanto da fatura (${currencySymbol(detail.currency)}) esse recebimento quita.`)
-      return
-    }
     setSaving(true)
     setError(null)
     try {
@@ -871,7 +873,6 @@ function AddReceiptModal({ detail, onClose, onSaved }: { detail: ProjectDetail; 
         feeAmount: isForeign && feeAmount ? Number(feeAmount) : null,
         iofAmount: isForeign && iofAmount ? Number(iofAmount) : null,
         currency: otherCurrency ? receivedCurrency : null,
-        settledForeign: otherCurrency ? Number(settledForeign) : null,
       })
       onSaved()
     } catch (err) {
@@ -906,16 +907,12 @@ function AddReceiptModal({ detail, onClose, onSaved }: { detail: ProjectDetail; 
                 <option value="USD">Dólar (US$)</option>
                 <option value="EUR">Euro (€)</option>
               </Select>
-              {otherCurrency && (
-                <Input
-                  label={`Quanto da fatura isso quita (${currencySymbol(detail.currency)})`}
-                  type="number"
-                  step="0.01"
-                  value={settledForeign}
-                  onChange={(e) => setSettledForeign(e.target.value)}
-                />
-              )}
             </div>
+            {otherCurrency && settles != null && (
+              <p className={styles.helperText}>
+                Conta como a parcela inteira da fatura: <Money>{currencySymbol(detail.currency)} {currency(settles)}</Money>.
+              </p>
+            )}
             <div className={styles.formRow}>
               <Input
                 label={`Valor bruto recebido (${currencySymbol(receivedCurrency)})`}
