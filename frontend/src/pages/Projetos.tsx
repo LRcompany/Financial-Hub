@@ -1126,10 +1126,6 @@ function AddSupplierPaymentModal({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!amount || !paymentDate) return
-    if (otherCurrency && !(Number(settledForeign) > 0)) {
-      setError(`Diga quanto da fatura (${currencySymbol(detail.currency)}) esse recebimento quita.`)
-      return
-    }
     setSaving(true)
     setError(null)
     try {

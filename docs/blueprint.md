@@ -2761,6 +2761,12 @@ Luiz: *"eu cobro em dólar e recebo em euro. Logo apenas o recebimento eu posso 
 - Os recebimentos antigos não mudam: o câmbio deles bate com o dólar da data, então eles vieram em US$.
 - Conferido numa cópia de produção: sem o "quita", o recebimento é recusado; com € 1.360 quitando US$ 1.580, o KCG RENTAL - NOV fechou.
 
+### Planos de saúde fora da meta diária (09/12)
+
+Luiz: *"plano de saúde e odontológico é um gasto fixo."* Em produção, `countsForDailyGoal = 0` em **Saúde › Plano de Saúde** e **Saúde › Plano Odontológico** (backup `prod.db.bak-09dez-planos-meta`). Eles saem da meta, como aluguel e contas.
+
+Nota do mesmo dia: o build do frontend quebrou no deploy de 65a3f84, porque a validação do "quita" tinha entrado também no formulário de pagamento a fornecedor. Corrigido. Conferir sempre com `npm run build` (`tsc -b`), e não com `tsc --noEmit -p .`, que no frontend não checa `src`.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.
