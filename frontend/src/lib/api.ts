@@ -526,6 +526,10 @@ export interface ProjectReceipt {
   grossAmountForeign: number | null
   feeAmount: number | null
   iofAmount: number | null
+  // Moeda recebida ≠ do contrato (09/12): bruto/tarifa/IOF nessa moeda;
+  // settledForeign = quanto da fatura (moeda do contrato) isso quita.
+  currency: string | null
+  settledForeign: number | null
 }
 
 export interface SupplierPayment {
@@ -939,6 +943,8 @@ export const api = {
     grossAmountForeign?: number | null
     feeAmount?: number | null
     iofAmount?: number | null
+    currency?: string | null
+    settledForeign?: number | null
   }) => postJson<ProjectReceipt>('/project-receipts', input),
   deleteProjectReceipt: (id: string) => request<{ deleted: true }>(`/project-receipts/${id}`, { method: 'DELETE' }),
   // Só projeto sem recebimento e sem pagamento a fornecedor (13/10) — o

@@ -146,22 +146,27 @@ type ClosureProject = {
   currency: string | null;
   status: string;
   closedManuallyAt: Date | null;
-  receipts: { amount: number; paymentDate: Date; grossAmountForeign: number | null }[];
+  receipts: { amount: number; paymentDate: Date; grossAmountForeign: number | null; settledForeign?: number | null }[];
 };
+
+/** Quanto o recebimento quita do contrato, na moeda do contrato (09/12: pode ter vindo em outra moeda). */
+export function settledInContractCurrency(r: { grossAmountForeign: number | null; settledForeign?: number | null }): number {
+  return r.settledForeign ?? r.grossAmountForeign ?? 0;
+}
 function projectClosure(p: ClosureProject, asOf: Date | null = null) {
   const receipts = (asOf ? p.receipts.filter((r) => r.paymentDate < asOf) : [...p.receipts]).sort(
     (a, b) => a.paymentDate.getTime() - b.paymentDate.getTime()
   );
   const received = receipts.reduce((s, r) => s + r.amount, 0);
   const isForeign = !!p.currency && p.contractValueForeign != null;
-  const receivedForeign = isForeign ? receipts.reduce((s, r) => s + (r.grossAmountForeign ?? 0), 0) : null;
+  const receivedForeign = isForeign ? receipts.reduce((s, r) => s + settledInContractCurrency(r), 0) : null;
   const target = isForeign ? p.contractValueForeign! : p.contractValue;
   const active = p.status !== "cancelado" && p.status !== "pausado";
 
   let autoClosedAt: Date | null = null;
   let cumulative = 0;
   for (const r of receipts) {
-    cumulative += isForeign ? (r.grossAmountForeign ?? 0) : r.amount;
+    cumulative += isForeign ? settledInContractCurrency(r) : r.amount;
     if (cumulative >= target - 0.005) {
       autoClosedAt = r.paymentDate;
       break;
@@ -369,12 +374,21 @@ projectsRouter.delete("/projects/:id", async (req, res) => {
 // ---------- Recebimentos ----------
 
 projectsRouter.post("/project-receipts", async (req, res) => {
-  const { projectId, installmentNumber, amount, paymentDate, grossAmountForeign, feeAmount, iofAmount } = req.body ?? {};
+  const { projectId, installmentNumber, amount, paymentDate, grossAmountForeign, feeAmount, iofAmount, currency, settledForeign } = req.body ?? {};
   if (!projectId || typeof amount !== "number" || !paymentDate) {
     return res.status(400).json({ error: "Campos obrigatórios: projectId, amount, paymentDate" });
   }
   const project = await prisma.project.findUnique({ where: { id: projectId }, include: { client: true } });
   if (!project) return res.status(404).json({ error: "Projeto não encontrado" });
+  // Moeda recebida ≠ moeda do contrato (09/12): precisa dizer quanto da fatura quita.
+  const receiptCurrency = currency && currency !== project.currency ? currency : null;
+  if (receiptCurrency) {
+    if (!project.currency) return res.status(400).json({ error: "Projeto em R$ não tem moeda de recebimento" });
+    if (!isForeignCurrency(receiptCurrency)) return res.status(400).json({ error: "Moeda recebida precisa ser USD ou EUR" });
+    if (typeof settledForeign !== "number" || !(settledForeign > 0)) {
+      return res.status(400).json({ error: `Diga quanto da fatura (${project.currency}) esse recebimento quita` });
+    }
+  }
 
   const category = await getOrCreateClientIncomeCategory(project.client.name);
 
@@ -387,6 +401,8 @@ projectsRouter.post("/project-receipts", async (req, res) => {
       grossAmountForeign: typeof grossAmountForeign === "number" ? grossAmountForeign : null,
       feeAmount: typeof feeAmount === "number" ? feeAmount : null,
       iofAmount: typeof iofAmount === "number" ? iofAmount : null,
+      currency: receiptCurrency,
+      settledForeign: receiptCurrency ? settledForeign : null,
     },
   });
   await prisma.transaction.create({

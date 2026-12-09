@@ -2749,6 +2749,18 @@ Luiz: o gráfico mostrava R$ 1.404,39 gastos hoje e o texto dizia "passou R$ 121
 - Em 08/12: −R$ 121,26 − R$ 1.234,75 = "passou R$ 1.356,01".
 - `freeToday` ganhou `variableSpentToday`, e o tooltip mostra a parcela "− já gasto hoje".
 
+### Recebimento em moeda diferente da do contrato (09/12)
+
+Luiz: *"eu cobro em dólar e recebo em euro. Logo apenas o recebimento eu posso escolher se recebi em euro ou em dólar."* Exemplos: SOILYTIX e KCG.
+
+- `ProjectReceipt` ganhou `currency` (moeda em que vieram bruto, tarifa e IOF; null = a do contrato) e `settledForeign` (quanto da fatura, na moeda do contrato, aquele recebimento quita). Migration `20261209120000_receipt_currency`.
+- No "Novo recebimento" de projeto estrangeiro há o campo **Moeda recebida** (US$/€), que começa na moeda do contrato. Se for diferente, aparece **"Quanto da fatura isso quita (US$)"**, que é obrigatório.
+- O progresso e o fechamento do contrato somam `settledForeign ?? grossAmountForeign` (`settledInContractCurrency`). O valor é digitado, nunca convertido por cotação, e o contrato continua fechando exato em US$.
+- A lista de recebimentos mostra "€ 1.360 bruto − … · quita US$ 1.580".
+- O conector MCP (`recebimentos`) traz a moeda recebida e, quando ela difere da do contrato, também `moeda_do_contrato` e `quita_na_moeda_do_contrato`.
+- Os recebimentos antigos não mudam: o câmbio deles bate com o dólar da data, então eles vieram em US$.
+- Conferido numa cópia de produção: sem o "quita", o recebimento é recusado; com € 1.360 quitando US$ 1.580, o KCG RENTAL - NOV fechou.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.

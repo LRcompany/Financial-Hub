@@ -569,6 +569,15 @@ model ProjectReceipt {
   grossAmountForeign Float? // valor bruto recebido, na moeda do contrato
   feeAmount          Float? // tarifa (ex: Wise), na moeda do contrato
   iofAmount          Float? // IOF, na moeda do contrato
+  // Moeda recebida diferente da do contrato (09/12, Luiz: "eu cobro em dólar
+  // e recebo em euro. Logo apenas o recebimento eu posso escolher se recebi
+  // em euro ou em dólar"). `currency` = moeda de bruto/tarifa/IOF acima
+  // (null = a do contrato). `settledForeign` = quanto da fatura, NA MOEDA DO
+  // CONTRATO, esse recebimento quita — é o que conta pro progresso/fechamento
+  // (null = o próprio bruto, quando a moeda é a mesma). Digitado, nunca
+  // convertido por cotação.
+  currency           String?
+  settledForeign     Float?
 
   transactions Transaction[]
   // Última alteração (25/11, conector MCP: "todo número mostra a origem e a data da última alteração").

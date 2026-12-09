@@ -434,7 +434,8 @@ export function registerDetailTools(server: McpServer, reply: Reply, api: (path:
         orderBy: { paymentDate: "asc" },
       });
       const rows = receipts.map((r) => {
-        const currency = r.project.currency ?? "BRL";
+        // Moeda RECEBIDA (09/12: cobra em US$, pode receber em €).
+        const currency = r.currency ?? r.project.currency ?? "BRL";
         const foreign = r.grossAmountForeign != null && currency !== "BRL";
         const netForeign = foreign ? r.grossAmountForeign! - (r.feeAmount ?? 0) - (r.iofAmount ?? 0) : null;
         return {
@@ -443,6 +444,9 @@ export function registerDetailTools(server: McpServer, reply: Reply, api: (path:
           projeto: r.project.name,
           parcela: `${r.installmentNumber}/${r.project.installmentCount}`,
           moeda: currency,
+          ...(r.currency && r.project.currency && r.currency !== r.project.currency
+            ? { moeda_do_contrato: r.project.currency, quita_na_moeda_do_contrato: r2(r.settledForeign) }
+            : {}),
           valor_bruto_na_moeda: foreign ? r2(r.grossAmountForeign) : null,
           tarifa_na_moeda: r2(r.feeAmount),
           iof_na_moeda: r2(r.iofAmount),

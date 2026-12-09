@@ -796,9 +796,10 @@ function ReceiptsList({ detail, onChanged }: { detail: ProjectDetail; onChanged:
                 {' '}
                 (
                 <Money>
-                  {currencySymbol(detail.currency)} {currency(r.grossAmountForeign)} bruto
+                  {currencySymbol(r.currency ?? detail.currency)} {currency(r.grossAmountForeign)} bruto
                   {r.feeAmount != null && ` − ${currency(r.feeAmount)} tarifa`}
                   {r.iofAmount != null && ` − ${currency(r.iofAmount)} IOF`}
+                  {r.settledForeign != null && ` · quita ${currencySymbol(detail.currency)} ${currency(r.settledForeign)}`}
                 </Money>
                 )
               </span>
@@ -841,14 +842,23 @@ function AddReceiptModal({ detail, onClose, onSaved }: { detail: ProjectDetail; 
   const [grossAmountForeign, setGrossAmountForeign] = useState('')
   const [feeAmount, setFeeAmount] = useState('')
   const [iofAmount, setIofAmount] = useState('')
+  // Moeda recebida (09/12, Luiz: "eu cobro em dólar e recebo em euro") —
+  // começa na do contrato; trocando, pede quanto da fatura isso quita.
+  const [receivedCurrency, setReceivedCurrency] = useState<string>(detail.currency ?? 'USD')
+  const [settledForeign, setSettledForeign] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const isForeign = Boolean(detail.currency)
+  const otherCurrency = isForeign && receivedCurrency !== detail.currency
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!amount || !paymentDate) return
+    if (otherCurrency && !(Number(settledForeign) > 0)) {
+      setError(`Diga quanto da fatura (${currencySymbol(detail.currency)}) esse recebimento quita.`)
+      return
+    }
     setSaving(true)
     setError(null)
     try {
@@ -860,6 +870,8 @@ function AddReceiptModal({ detail, onClose, onSaved }: { detail: ProjectDetail; 
         grossAmountForeign: isForeign && grossAmountForeign ? Number(grossAmountForeign) : null,
         feeAmount: isForeign && feeAmount ? Number(feeAmount) : null,
         iofAmount: isForeign && iofAmount ? Number(iofAmount) : null,
+        currency: otherCurrency ? receivedCurrency : null,
+        settledForeign: otherCurrency ? Number(settledForeign) : null,
       })
       onSaved()
     } catch (err) {
@@ -890,15 +902,30 @@ function AddReceiptModal({ detail, onClose, onSaved }: { detail: ProjectDetail; 
           <>
             <p className={styles.helperText}>Digite os números exatos do extrato (Wise etc.) — nada aqui é calculado/estimado.</p>
             <div className={styles.formRow}>
+              <Select label="Moeda recebida" value={receivedCurrency} onChange={(e) => setReceivedCurrency(e.target.value)}>
+                <option value="USD">Dólar (US$)</option>
+                <option value="EUR">Euro (€)</option>
+              </Select>
+              {otherCurrency && (
+                <Input
+                  label={`Quanto da fatura isso quita (${currencySymbol(detail.currency)})`}
+                  type="number"
+                  step="0.01"
+                  value={settledForeign}
+                  onChange={(e) => setSettledForeign(e.target.value)}
+                />
+              )}
+            </div>
+            <div className={styles.formRow}>
               <Input
-                label={`Valor bruto recebido (${currencySymbol(detail.currency)})`}
+                label={`Valor bruto recebido (${currencySymbol(receivedCurrency)})`}
                 type="number"
                 step="0.01"
                 value={grossAmountForeign}
                 onChange={(e) => setGrossAmountForeign(e.target.value)}
               />
-              <Input label={`Tarifa (${currencySymbol(detail.currency)})`} type="number" step="0.01" value={feeAmount} onChange={(e) => setFeeAmount(e.target.value)} />
-              <Input label={`IOF (${currencySymbol(detail.currency)})`} type="number" step="0.01" value={iofAmount} onChange={(e) => setIofAmount(e.target.value)} />
+              <Input label={`Tarifa (${currencySymbol(receivedCurrency)})`} type="number" step="0.01" value={feeAmount} onChange={(e) => setFeeAmount(e.target.value)} />
+              <Input label={`IOF (${currencySymbol(receivedCurrency)})`} type="number" step="0.01" value={iofAmount} onChange={(e) => setIofAmount(e.target.value)} />
             </div>
           </>
         )}
@@ -1099,6 +1126,10 @@ function AddSupplierPaymentModal({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!amount || !paymentDate) return
+    if (otherCurrency && !(Number(settledForeign) > 0)) {
+      setError(`Diga quanto da fatura (${currencySymbol(detail.currency)}) esse recebimento quita.`)
+      return
+    }
     setSaving(true)
     setError(null)
     try {
