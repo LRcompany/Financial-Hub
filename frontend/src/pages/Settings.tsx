@@ -28,6 +28,10 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
+function formatMonth(iso: string) {
+  return new Date(iso).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })
+}
+
 export function Settings() {
   const [brokers, setBrokers] = useState<Broker[]>([])
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -188,12 +192,12 @@ export function Settings() {
         <div className={cards.card}>
           <CardHeader icon={Target} title="Meta diária de gasto" />
           <p className={styles.helperText}>
-            Mudar a meta não reescreve o passado — a meta nova vale só a partir de hoje. Dias anteriores continuam
-            avaliados pela meta que estava em vigor neles.
+            A meta nova vale para o mês inteiro em que você mudou, inclusive os dias que já passaram. Os meses
+            anteriores continuam com a meta deles.
           </p>
 
           <div className={styles.currentGoal}>
-            <span className={cards.heroLabel}>Vigente desde {currentGoal ? formatDate(currentGoal.effectiveFrom) : '—'}</span>
+            <span className={cards.heroLabel}>Vigente desde {currentGoal ? formatMonth(currentGoal.effectiveFrom) : '—'}</span>
             <span className={cards.heroValue} style={{ fontSize: '1.4rem' }}>
               {currentGoal ? <Money>{`R$ ${currency(currentGoal.amount)}`}</Money> : 'não definida'}
             </span>
@@ -208,7 +212,7 @@ export function Settings() {
               onChange={(e) => setDailyGoalInput(e.target.value)}
             />
             <button className={cards.saveBtn} type="submit" disabled={savingGoal}>
-              Salvar a partir de hoje
+              Salvar para este mês
             </button>
           </form>
 
@@ -219,7 +223,7 @@ export function Settings() {
                 {dailyGoals.map((g) => (
                   <div key={g.id} className={styles.historyRow}>
                     <span><Money>R$ {currency(g.amount)}</Money></span>
-                    <span className={cards.heroLabel}>desde {formatDate(g.effectiveFrom)}</span>
+                    <span className={cards.heroLabel}>desde {formatMonth(g.effectiveFrom)} (mudou em {formatDate(g.effectiveFrom)})</span>
                   </div>
                 ))}
               </div>

@@ -3,21 +3,10 @@ import { prisma } from "../prisma.js";
 import { reinforceRule, categoryPath } from "../services/categorization.js";
 import { expenseLedger, sumByCategory, ledgerTotal, purchaseBase, buildInstallmentPositions, type LedgerItem } from "../services/ledger.js";
 import { propagateFromRows } from "../services/purchases.js";
-import { brDayString } from "../services/dates.js";
-import { countsForDailyGoal, freeToSpendToday, installmentShare, variableSpent, type DailyItem } from "../services/dailyAllowance.js";
+import { brDayString, noonOf } from "../services/dates.js";
+import { countsForDailyGoal, freeToSpendToday, goalForMonth, installmentShare, variableSpent, type DailyItem } from "../services/dailyAllowance.js";
 
 export const budgetRouter = Router();
-
-/** Meta vigente numa data: a linha mais recente com effectiveFrom <= date. */
-function goalAt(goals: { amount: number; effectiveFrom: Date }[], date: Date): number | null {
-  let applicable: { amount: number; effectiveFrom: Date } | null = null;
-  for (const g of goals) {
-    if (g.effectiveFrom <= date && (!applicable || g.effectiveFrom > applicable.effectiveFrom)) {
-      applicable = g;
-    }
-  }
-  return applicable?.amount ?? null;
-}
 
 // Categoria-mãe direta e avó (até 3 níveis: Transporte > Carro > Aluguel) —
 // o front agrupa por essa mãe.
@@ -54,6 +43,7 @@ budgetRouter.get("/budget-summary", async (req, res) => {
     prisma.category.findMany({ where: { type: "expense" }, include: { parent: { include: { parent: true } } } }),
   ]);
   const catById = new Map(expenseCategories.map((c) => [c.id, c]));
+  const monthGoal = goalForMonth(dailyGoals, year, month);
   const spentNow = sumByCategory(ledgerMonth);
   const spentPrev = sumByCategory(ledgerPrev);
   const plannedById = new Map(targets.map((t) => [t.categoryId, t.plannedAmount]));
@@ -199,7 +189,7 @@ budgetRouter.get("/budget-summary", async (req, res) => {
       fullAmount: ledgerTotal(items),
       variable,
       projected: items.filter((i) => i.kind === "installment").reduce((s, i) => s + i.amount, 0),
-      goal: goalAt(dailyGoals, day),
+      goal: monthGoal,
       breakdown,
     });
   }
@@ -232,8 +222,8 @@ budgetRouter.get("/budget-summary", async (req, res) => {
     daysWithGoal++;
     if (d.amount <= d.goal) daysUnderGoal++;
   }
-  // Meta vigente no fim da janela (hoje, ou o último dia de um mês passado).
-  const dailyGoal = goalAt(dailyGoals, new Date(windowEnd.getTime() - 1));
+  // Meta do mês navegado: a última lançada até o fim dele vale pro mês inteiro.
+  const dailyGoal = monthGoal;
 
   // Livre pra gastar hoje (20/11) — só no mês corrente pelo calendário
   // brasileiro (servidor roda em UTC: depois das 21h aqui já é amanhã lá).
@@ -241,7 +231,7 @@ budgetRouter.get("/budget-summary", async (req, res) => {
   // variáveis que ainda vão cair no mês) ÷ dias que faltam, contando hoje".
   const brToday = brDayString(now);
   const isCurrentBrMonth = brToday.slice(0, 7) === `${year}-${String(month).padStart(2, "0")}`;
-  const todayGoal = isCurrentBrMonth ? goalAt(dailyGoals, now) : null;
+  const todayGoal = isCurrentBrMonth ? monthGoal : null;
   const freeToday =
     isCurrentBrMonth && todayGoal != null
       ? {
@@ -333,15 +323,16 @@ budgetRouter.get("/daily-goal/history", async (_req, res) => {
 });
 
 // POST /api/daily-goal — body { amount }. NUNCA atualiza uma linha existente:
-// sempre cria uma nova, vigente a partir de hoje — dias passados continuam
-// avaliados pela meta que valia neles.
+// sempre cria uma nova. Ela vale pro mês inteiro em que foi lançada (17/12,
+// ver goalForMonth); meses anteriores continuam com a meta deles.
 budgetRouter.post("/daily-goal", async (req, res) => {
   const { amount } = req.body ?? {};
   if (typeof amount !== "number" || amount <= 0) {
     return res.status(400).json({ error: "amount precisa ser um número positivo" });
   }
-  const today = new Date();
-  const effectiveFrom = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  // Meio-dia UTC do dia brasileiro: o servidor roda em UTC, e meia-noite
+  // "local" lá cai no dia anterior aqui (no dia 1º, viraria o mês anterior).
+  const effectiveFrom = noonOf(brDayString(new Date()));
   const goal = await prisma.dailySpendGoal.create({ data: { amount, effectiveFrom } });
   res.status(201).json(goal);
 });

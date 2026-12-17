@@ -2768,6 +2768,15 @@ Luiz: *"plano de saúde e odontológico é um gasto fixo."* Em produção, `coun
 
 Nota do mesmo dia: o build do frontend quebrou no deploy de 65a3f84, porque a validação do "quita" tinha entrado também no formulário de pagamento a fornecedor. Corrigido. Conferir sempre com `npm run build` (`tsc -b`), e não com `tsc --noEmit -p .`, que no frontend não checa `src`.
 
+### Meta diária vale para o mês inteiro em que mudou (17/12)
+
+Luiz mudou a meta de R$150 para R$170 no dia 16/12 e o gráfico/calendário continuava julgando os dias 1–15 por 150 (a regra antiga era "a meta nova vale só a partir de hoje"), enquanto o "livre para gastar hoje" já fazia 170 × 31. Decisão dele: **"a meta nova vale para o mês inteiro que foi alterada"**.
+
+- `goalForMonth(goals, year, month)` (`services/dailyAllowance.ts`): vale a última meta lançada até o fim do mês (mês pelo calendário brasileiro). Todos os dias do mês, a linha tracejada, o placar de dias abaixo da meta e o livre-para-gastar usam esse mesmo número. Meses anteriores ficam com a meta deles.
+- `POST /daily-goal` grava `effectiveFrom` ao meio-dia UTC do dia brasileiro (antes era meia-noite do servidor em UTC, que cai no dia anterior aqui; no dia 1º viraria o mês anterior).
+- Configurações: texto explica a regra nova; "Vigente desde dez. de 2026"; botão "Salvar para este mês".
+- Testes em `test/dailyAllowance.test.ts` com as duas metas reais de prod.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.

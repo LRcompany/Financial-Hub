@@ -1,6 +1,6 @@
 // Meta diária (20/11) — ver services/dailyAllowance.ts.
 import { describe, it, expect } from "vitest";
-import { freeToSpendToday, goalSpendOfDay, installmentShare, countsForDailyGoal, type DailyItem } from "../src/services/dailyAllowance.js";
+import { freeToSpendToday, goalSpendOfDay, installmentShare, countsForDailyGoal, goalForMonth, type DailyItem } from "../src/services/dailyAllowance.js";
 
 describe("livre pra gastar hoje", () => {
   it("parcela de R$80 num mês de 30 dias baixa a meta de R$150 pra R$147,33", () => {
@@ -55,5 +55,36 @@ describe("categoria conta pra meta diária", () => {
     expect(countsForDailyGoal("usina-custo", byId)).toBe(false);
     expect(countsForDailyGoal("mercado", byId)).toBe(true);
     expect(countsForDailyGoal(null, byId)).toBe(true);
+  });
+});
+
+describe("meta do mês (17/12: a meta nova vale pro mês inteiro em que mudou)", () => {
+  // Como estão em prod: 150 lançada em 25/08 (meia-noite BRT) e 170 em 15/12 21h BRT (meia-noite UTC do 16).
+  const goals = [
+    { amount: 150, effectiveFrom: new Date("2026-08-25T03:00:00Z") },
+    { amount: 170, effectiveFrom: new Date("2026-12-16T00:00:00Z") },
+  ];
+  it("dezembro inteiro usa 170, inclusive os dias antes da mudança", () => {
+    expect(goalForMonth(goals, 2026, 12)).toBe(170);
+  });
+  it("novembro continua com 150", () => {
+    expect(goalForMonth(goals, 2026, 11)).toBe(150);
+  });
+  it("agosto (mês em que a primeira meta entrou) já usa 150; julho não tem meta", () => {
+    expect(goalForMonth(goals, 2026, 8)).toBe(150);
+    expect(goalForMonth(goals, 2026, 7)).toBeNull();
+  });
+  it("meses seguintes herdam a última meta", () => {
+    expect(goalForMonth(goals, 2027, 1)).toBe(170);
+  });
+  it("duas mudanças no mesmo mês: vale a última", () => {
+    const g = [...goals, { amount: 180, effectiveFrom: new Date("2026-12-20T15:00:00Z") }];
+    expect(goalForMonth(g, 2026, 12)).toBe(180);
+    expect(goalForMonth(g, 2026, 11)).toBe(150);
+  });
+  it("meta lançada no dia 1º (meio-dia UTC do dia BR) vale para aquele mês, não o anterior", () => {
+    const g = [{ amount: 200, effectiveFrom: new Date("2027-01-01T12:00:00Z") }];
+    expect(goalForMonth(g, 2027, 1)).toBe(200);
+    expect(goalForMonth(g, 2026, 12)).toBeNull();
   });
 });
