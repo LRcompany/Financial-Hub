@@ -2777,6 +2777,10 @@ Luiz mudou a meta de R$150 para R$170 no dia 16/12 e o gráfico/calendário cont
 - Configurações: texto explica a regra nova; "Vigente desde dez. de 2026"; botão "Salvar para este mês".
 - Testes em `test/dailyAllowance.test.ts` com as duas metas reais de prod.
 
+### "Investido por mês" também em Patrimônio (17/12)
+
+Luiz: "por que em patrimônio não tenho a área do que foi aportado no mês?". O card "Investido por mês" (aporte do mês, rendimento do mês, gráfico mês a mês) só existia no Dashboard. Virou o componente `components/InvestedByMonthCard.tsx`, usado nos dois lugares: no Dashboard (com link para /patrimonio) e em Patrimônio logo depois de "Evolução do patrimônio". Mesmo dado (`/wealth-overview`), sem mudança no backend.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.

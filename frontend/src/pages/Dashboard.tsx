@@ -30,6 +30,7 @@ import {
 import { SmoothLineChart } from '../components/SmoothLineChart'
 import { DailySpendCalendar } from '../components/DailySpendCalendar'
 import { MonthDelta } from '../components/MonthDelta'
+import { InvestedByMonthCard } from '../components/InvestedByMonthCard'
 import { ClientPieChart } from '../components/ClientPieChart'
 import { CardHeader } from '../components/CardHeader'
 import { TransactionReviewModal } from '../components/TransactionReviewModal'
@@ -557,52 +558,7 @@ export function Dashboard() {
                 </div>
               </div>
 
-              {/* Só "investido por mês" agora — "proventos previstos" saiu
-               * (dado que não conseguimos coletar de verdade da Pluggy ainda,
-               * ver docs/blueprint.md) e virou gráfico em vez de um número só,
-               * pra dar pra ver o ritmo de aporte mês a mês, não só o mês
-               * atual isolado (pedido do Luiz, 04/09). */}
-              <div className={`${styles.card} ${styles.fullWidth}`}>
-                <CardHeader icon={Coins} title="Investido por mês" href="/patrimonio" />
-                <div className={styles.heroValue} style={{ fontSize: '1.6rem' }}>
-                  <Money>{`${(wealth.investedThisMonth ?? 0) < 0 ? '−' : ''}R$ ${currency(Math.abs(wealth.investedThisMonth ?? 0))}`}</Money>
-                </div>
-                <div className={styles.chartMeta}>
-                  <span>{(wealth.investedThisMonth ?? 0) < 0 ? 'Resgatado este mês (saiu mais do que entrou)' : 'Investido este mês'}</span>
-                  {/* Variação % só entre dois meses positivos — com resgate
-                      (valor negativo) a porcentagem não quer dizer nada. */}
-                  {wealth.investedLastMonth != null && wealth.investedLastMonth > 0 && (wealth.investedThisMonth ?? 0) > 0 && (
-                    <MonthDelta current={wealth.investedThisMonth ?? 0} previous={wealth.investedLastMonth} />
-                  )}
-                </div>
-                {/* Rendimento do mês (20/11, Luiz): carteira no fim − no início − aporte
-                    (− saldo inicial de corretora nova), sem conta corrente — fecha exato. */}
-                {wealth.returnThisMonth != null && wealth.portfolioStart != null && wealth.portfolioEnd != null && (
-                  <div className={styles.chartMeta} title={`Carteira sem conta corrente: R$ ${currency(wealth.portfolioEnd)} − R$ ${currency(wealth.portfolioStart)} − aporte R$ ${currency(wealth.investedThisMonth ?? 0)}${wealth.initialBalanceThisMonth ? ` − saldo inicial R$ ${currency(wealth.initialBalanceThisMonth)}` : ''} = R$ ${currency(wealth.returnThisMonth)}`}>
-                    <span>
-                      Rendimento do mês{' '}
-                      <Money>{`${wealth.returnThisMonth < 0 ? '−' : '+'}R$ ${currency(Math.abs(wealth.returnThisMonth))}`}</Money>
-                    </span>
-                    <span>
-                      carteira sem conta corrente <Money>{`R$ ${currency(wealth.portfolioStart)}`}</Money> → <Money>{`R$ ${currency(wealth.portfolioEnd)}`}</Money>
-                    </span>
-                  </div>
-                )}
-                {wealth.investedByMonth.length >= 2 ? (
-                  <SmoothLineChart
-                    values={wealth.investedByMonth.map((e) => e.value)}
-                    labels={wealth.investedByMonth.map((e) => e.label)}
-                    breakdowns={wealth.investedByMonth.map((e) => e.breakdown)}
-                    gradientId="investedByMonthGradient"
-                    className={styles.evolutionChart}
-                  />
-                ) : (
-                  <div className={styles.emptyState}>Ainda sem histórico suficiente pra montar o gráfico.</div>
-                )}
-                <div className={styles.chartMeta}>
-                  <span>últimos meses com dado</span>
-                </div>
-              </div>
+              <InvestedByMonthCard wealth={wealth} href="/patrimonio" />
 
               <div className={styles.card}>
                 <CardHeader icon={PieChart} title="Alocação de investimentos" href="/patrimonio" />

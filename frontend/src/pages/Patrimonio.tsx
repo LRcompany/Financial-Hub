@@ -18,6 +18,7 @@ import {
 import { api, type WealthOverview, type PositionsByType, type Position } from '../lib/api'
 import { SmoothLineChart } from '../components/SmoothLineChart'
 import { MonthDelta } from '../components/MonthDelta'
+import { InvestedByMonthCard } from '../components/InvestedByMonthCard'
 import { ClientPieChart } from '../components/ClientPieChart'
 import { VerticalBarChart } from '../components/VerticalBarChart'
 import { DividendsByMonthChart } from '../components/DividendsByMonthChart'
@@ -345,6 +346,9 @@ export function Patrimonio() {
                 <div className={cards.emptyState}>Ainda sem histórico suficiente pra montar a evolução.</div>
               )}
             </div>
+
+            {/* Aporte do mês (17/12) — mesmo card do Dashboard. */}
+            <InvestedByMonthCard wealth={wealth} />
 
             <div className={cards.card}>
               <CardHeader icon={PieChart} title="Alocação de investimentos" />
