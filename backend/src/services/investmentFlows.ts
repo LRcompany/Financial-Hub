@@ -17,7 +17,15 @@ import { yearMonth } from "./activePositions.js";
 
 export const FLOW_START_YM = yearMonth(2026, 9);
 
-type Movement = { brokerId: string; securityId: string; securityType: string; ym: number; returnYm: number | null; signed: number };
+type Movement = { brokerId: string; securityId: string; securityType: string; ym: number; returnYm: number | null; signed: number; date: Date; label: string };
+
+/** Nome curto do ativo pra lista de aportes: ticker em Ação/FII, nome no resto (CDB, Tesouro, fundo). */
+export function securityLabel(sec: { type: string; name: string; ticker: string | null }): string {
+  return (sec.type === "Ação" || sec.type === "FII") && sec.ticker ? sec.ticker : sec.name;
+}
+
+/** Um aporte/resgate do mês, pro detalhe do card "Investido por mês" (17/12). `date` null = variação do investido (sem data). */
+export type FlowItem = { date: string | null; label: string; value: number };
 
 export const ymOfDate = (d: Date) => yearMonth(d.getUTCFullYear(), d.getUTCMonth() + 1);
 
@@ -44,7 +52,7 @@ export const isFlowFed = (broker: { dataSource: string }, securityType: string) 
  */
 export async function loadMovements() {
   const [rows, snaps] = await Promise.all([
-    prisma.investmentMovement.findMany({ include: { security: { select: { type: true } } } }),
+    prisma.investmentMovement.findMany({ include: { security: { select: { type: true, name: true, ticker: true } } } }),
     prisma.positionSnapshot.findMany({ select: { securityId: true, year: true, month: true, syncedAt: true, marketValue: true } }),
   ]);
   const snapYms = new Map<string, { ym: number; syncedAt: Date | null }[]>();
@@ -78,6 +86,8 @@ export async function loadMovements() {
     ym: ymOfDate(m.date),
     returnYm: returnYmOf(m),
     signed: m.kind === "resgate" ? -m.amount : m.amount,
+    date: m.date,
+    label: securityLabel(m.security),
   }));
   const add = (map: Map<string, number>, k: string, v: number) => map.set(k, (map.get(k) ?? 0) + v);
   // Em trânsito (20/11): aplicação/resgate do mês que a foto de fim do mês
@@ -112,6 +122,12 @@ export async function loadMovements() {
     returnOfSecurity: (securityId: string, ym: number) => returnBySecurityYm.get(`${securityId}|${ym}`) ?? 0,
     /** Aplicação (+) / resgate (−) do mês que a foto de fim do mês ainda não mostra, por corretora+tipo. */
     transitByKey: (ym: number) => transitByYmKey.get(ym) ?? new Map<string, number>(),
+    /** Cada aplicação (+) / resgate (−) de uma corretora+tipo no mês da data, por data. */
+    itemsOfKey: (key: string, ym: number): FlowItem[] =>
+      list
+        .filter((m) => m.ym === ym && `${m.brokerId}:${m.securityType}` === key)
+        .sort((a, b) => a.date.getTime() - b.date.getTime())
+        .map((m) => ({ date: m.date.toISOString().slice(0, 10), label: m.label, value: m.signed })),
     keysWithFlow: (ym: number) => [...new Set(list.filter((m) => m.ym === ym || m.returnYm === ym).map((m) => `${m.brokerId}:${m.securityType}`))],
   };
 }

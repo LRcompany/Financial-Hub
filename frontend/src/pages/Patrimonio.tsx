@@ -348,7 +348,7 @@ export function Patrimonio() {
             </div>
 
             {/* Aporte do mês (17/12) — mesmo card do Dashboard. */}
-            <InvestedByMonthCard wealth={wealth} />
+            <InvestedByMonthCard wealth={wealth} showDetails />
 
             <div className={cards.card}>
               <CardHeader icon={PieChart} title="Alocação de investimentos" />

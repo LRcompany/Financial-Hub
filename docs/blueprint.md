@@ -2781,6 +2781,16 @@ Luiz mudou a meta de R$150 para R$170 no dia 16/12 e o gráfico/calendário cont
 
 Luiz: "por que em patrimônio não tenho a área do que foi aportado no mês?". O card "Investido por mês" (aporte do mês, rendimento do mês, gráfico mês a mês) só existia no Dashboard. Virou o componente `components/InvestedByMonthCard.tsx`, usado nos dois lugares: no Dashboard (com link para /patrimonio) e em Patrimônio logo depois de "Evolução do patrimônio". Mesmo dado (`/wealth-overview`), sem mudança no backend.
 
+### Detalhe de cada aporte do mês em Patrimônio (17/12)
+
+Luiz: "eu quero saber o que foi aportado no mês, detalhes de cada aporte". O card "Investido por mês" em Patrimônio (`showDetails`) ganhou a seção **Aportes do mês**, com seletor de mês: cada corretora · tipo com o total e, embaixo, cada aplicação/resgate.
+
+- Corretora com movimentação (Pluggy, Renda Fixa/Fundo, desde set/26): cada `InvestmentMovement` do mês com data, ativo e valor (`flows.itemsOfKey`).
+- O resto (Ação/FII, corretora manual como NOMAD): variação do investido de cada ativo no mês, sem data (mostra "—" e uma nota explicando).
+- Backend: `investedByMonth[].breakdown[]` ganhou `items: {date, label, value}[]` (`routes/wealth.ts`, `investedBySecurity`). Rótulo do ativo: ticker em Ação/FII, nome no resto (`securityLabel`).
+- O Dashboard continua só com o card resumido (sem a lista).
+- Verificado local com cópia de prod: dez/26 = Sofisa CDB 09/12 R$10.622,38 e 15/12 R$32.213,52, NOMAD AOK R$3.552,21, BTG AXIA25 R$241,30; desktop e mobile.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.

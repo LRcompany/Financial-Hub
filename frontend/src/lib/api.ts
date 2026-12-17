@@ -362,7 +362,9 @@ export interface WealthOverview {
     initialBalance?: number
     startValue?: number | null
     endValue?: number
-    breakdown: { label: string; value: number }[]
+    // `items` (17/12): cada aplicação/resgate do mês, com data quando vem da
+    // corretora; `date` null = variação do investido daquele ativo.
+    breakdown: { label: string; value: number; items?: { date: string | null; label: string; value: number }[] }[]
   }[]
   returnThisMonth?: number | null
   initialBalanceThisMonth?: number

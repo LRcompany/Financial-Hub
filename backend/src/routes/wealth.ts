@@ -2,7 +2,7 @@ import { Router } from "express";
 import { prisma } from "../prisma.js";
 import { computeAverageMonthlyReturnPct, projectFirstMillion, planStartMonthOf } from "../services/wealthProjection.js";
 import { fetchAllSnapshots, activeSnapshotsAsOf, automatedStartYmByBrokerType, yearMonth } from "../services/activePositions.js";
-import { loadMovements, isFlowFed, FLOW_START_YM } from "../services/investmentFlows.js";
+import { loadMovements, isFlowFed, FLOW_START_YM, securityLabel, type FlowItem } from "../services/investmentFlows.js";
 
 export const wealthRouter = Router();
 
@@ -96,6 +96,21 @@ wealthRouter.get("/wealth-overview", async (req, res) => {
     }
     return map;
   }
+  // Investido por ativo dentro de cada corretora+tipo (17/12) — pro detalhe
+  // do aporte do mês quando ele vem da variação do investido (Ação/FII, manual).
+  type SecInvested = Map<string, Map<string, { label: string; invested: number }>>;
+  function investedBySecurity(snaps: typeof all): SecInvested {
+    const map: SecInvested = new Map();
+    for (const s of snaps) {
+      if (s.security.type === "Conta Corrente") continue;
+      const key = `${s.brokerId}:${s.security.type}`;
+      const inner = map.get(key) ?? new Map<string, { label: string; invested: number }>();
+      const cur = inner.get(s.securityId);
+      inner.set(s.securityId, { label: securityLabel(s.security), invested: (cur?.invested ?? 0) + s.investedAmount });
+      map.set(key, inner);
+    }
+    return map;
+  }
   // Valor de mercado por corretora+tipo (20/11) — pro "saldo inicial": a
   // corretora/classe que aparece pela primeira vez (ou muda de fonte manual →
   // automática) entra com o valor que já tinha, nem aporte nem rendimento.
@@ -133,6 +148,7 @@ wealthRouter.get("/wealth-overview", async (req, res) => {
   const previousTotal = rawPreviousTotal + transitOf(nowYm - 1);
   if (Math.abs(transitNow) >= 0.01) allocation.push({ label: "Em trânsito", value: transitNow });
   const investedByKeyByMonth: Map<string, number>[] = [];
+  const investedBySecurityByMonth: SecInvested[] = [];
   const marketByKeyByMonth: Map<string, number>[] = [];
   // Conta corrente separada (17/11): o rendimento do mês é calculado sem ela
   // (saldo que entra e sai não é rendimento nem aporte).
@@ -155,6 +171,7 @@ wealthRouter.get("/wealth-overview", async (req, res) => {
     monthMetaYear.push(year);
     monthYms.push(ym);
     investedByKeyByMonth.push(investedByKey(snaps));
+    investedBySecurityByMonth.push(investedBySecurity(snaps));
     marketByKeyByMonth.push(marketByKey(snaps));
     marketExCashByMonth.push(snaps.reduce((sum, s) => sum + (s.security.type === "Conta Corrente" ? 0 : s.marketValue), 0));
     cashByMonth.push(snaps.reduce((sum, s) => sum + (s.security.type === "Conta Corrente" ? s.marketValue : 0), 0));
@@ -200,21 +217,40 @@ wealthRouter.get("/wealth-overview", async (req, res) => {
     curYm: number,
     priorByKey: Map<string, number>,
     curMarket: Map<string, number> = emptyMap,
-    priorMarket: Map<string, number> = emptyMap
+    priorMarket: Map<string, number> = emptyMap,
+    curSec: SecInvested = new Map(),
+    priorSec: SecInvested = new Map()
   ) {
     const keys = new Set([...priorByKey.keys(), ...curByKey.keys(), ...flows.keysWithFlow(curYm)]);
     let total = 0;
     let initial = 0; // saldo inicial: corretora/classe nova ou troca de fonte — nem aporte nem rendimento
-    const breakdown: { label: string; value: number }[] = [];
+    const breakdown: { label: string; value: number; items: FlowItem[] }[] = [];
     for (const key of keys) {
       const first = firstYmByKey.get(key);
       if (first === undefined || curYm <= first || automatedStartYm.get(key) === curYm) {
         initial += (curMarket.get(key) ?? 0) - (priorMarket.get(key) ?? 0);
         continue;
       }
-      const d = keyFed.get(key) && curYm >= FLOW_START_YM ? flows.ofKey(key, curYm) : (curByKey.get(key) ?? 0) - (priorByKey.get(key) ?? 0);
+      const fed = keyFed.get(key) && curYm >= FLOW_START_YM;
+      const d = fed ? flows.ofKey(key, curYm) : (curByKey.get(key) ?? 0) - (priorByKey.get(key) ?? 0);
       total += d;
-      if (Math.abs(d) >= 1) breakdown.push({ label: keyLabel.get(key) ?? key, value: d });
+      if (Math.abs(d) >= 1) {
+        // Detalhe (17/12): corretora com movimentação = cada aplicação/resgate
+        // com data; o resto = variação do investido de cada ativo (sem data).
+        let items: FlowItem[];
+        if (fed) items = flows.itemsOfKey(key, curYm);
+        else {
+          const cur = curSec.get(key) ?? new Map();
+          const prior = priorSec.get(key) ?? new Map();
+          items = [];
+          for (const id of new Set([...cur.keys(), ...prior.keys()])) {
+            const v = (cur.get(id)?.invested ?? 0) - (prior.get(id)?.invested ?? 0);
+            if (Math.abs(v) >= 1) items.push({ date: null, label: cur.get(id)?.label ?? prior.get(id)?.label ?? id, value: v });
+          }
+          items.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+        }
+        breakdown.push({ label: keyLabel.get(key) ?? key, value: d, items });
+      }
     }
     breakdown.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
     return { total, initial, breakdown };
@@ -232,11 +268,12 @@ wealthRouter.get("/wealth-overview", async (req, res) => {
     endValue: number;
     year: number;
     ym: number;
-    breakdown: { label: string; value: number }[];
+    breakdown: { label: string; value: number; items: FlowItem[] }[];
   };
   const investedByMonthWithYear: MonthEntry[] = [];
   const avgInputs: { marketValue: number; investedAmount: number; contribution?: number }[] = [];
   let prevInvestedByKey = baselineInvestedByKey;
+  let prevSecByKey: SecInvested = baselineSnaps.length > 0 ? investedBySecurity(baselineSnaps) : new Map();
   let prevMarketByKey = baselineSnaps.length > 0 ? marketByKey(baselineSnaps) : emptyMap;
   let prevPortfolio: number | null =
     baselineSnaps.length > 0 ? baselineSnaps.reduce((sum, s) => sum + (s.security.type === "Conta Corrente" ? 0 : s.marketValue), 0) + transitOf(nowYm - 12) : null;
@@ -246,7 +283,7 @@ wealthRouter.get("/wealth-overview", async (req, res) => {
     const portfolio = marketExCashByMonth[idx] + transitOf(curYm);
     let contribution: number | undefined;
     if (prevInvestedByKey !== null) {
-      const { total: delta, initial, breakdown } = monthFlow(curByKey, curYm, prevInvestedByKey, marketByKeyByMonth[idx], prevMarketByKey);
+      const { total: delta, initial, breakdown } = monthFlow(curByKey, curYm, prevInvestedByKey, marketByKeyByMonth[idx], prevMarketByKey, investedBySecurityByMonth[idx], prevSecByKey);
       const returnValue = prevPortfolio !== null ? portfolio - prevPortfolio - delta - initial : null;
       investedByMonthWithYear.push({
         label: evolution[idx].label,
@@ -265,6 +302,7 @@ wealthRouter.get("/wealth-overview", async (req, res) => {
     }
     avgInputs.push({ marketValue: portfolio + cashByMonth[idx], investedAmount: monthlyTotals[idx].investedAmount, contribution });
     prevInvestedByKey = curByKey;
+    prevSecByKey = investedBySecurityByMonth[idx];
     prevMarketByKey = marketByKeyByMonth[idx];
     prevPortfolio = portfolio;
   }
