@@ -1,0 +1,65 @@
+/* Campo de busca de categoria (07/12) — ver CategoryPicker.tsx. */
+.wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.input {
+  padding-left: 32px !important;
+  text-overflow: ellipsis;
+}
+
+/* Lista num portal, acima de qualquer modal (ModalShell usa z-index 30). */
+.list {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  box-sizing: border-box;
+}
+
+.option {
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.active {
+  background: var(--surface-tint);
+}
+
+.selected {
+  font-weight: 600;
+}
+
+.parent {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.empty {
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
