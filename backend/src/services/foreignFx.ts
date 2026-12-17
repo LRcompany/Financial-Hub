@@ -160,11 +160,9 @@ export async function refreshForeignSnapshotFx({ apply = true, now = new Date(),
     if (apply) {
       await prisma.positionSnapshot.update({
         where: { id: s.id },
-        data: {
-          ...next,
-          // Garante o investido em dólar antes da troca (foto gravada antes da coluna existir).
-          ...(s.investedOriginal == null ? { investedOriginal: s.investedAmount / s.fxRateToBRL! } : {}),
-        },
+        // Não deduz mais o investido em dólar (R$ ÷ cotação) quando falta (17/12):
+        // a dedução virava base de aporte falso (ver routes/brokers.ts).
+        data: next,
       });
     }
   }

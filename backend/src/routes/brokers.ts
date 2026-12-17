@@ -300,14 +300,21 @@ brokersRouter.put("/brokers/:id/positions", async (req, res) => {
       // vez disso, converte só a DIFERENÇA em dólar (o aporte/resgate de
       // verdade) pela cotação de hoje, e soma em cima do BRL que já estava
       // registrado — histórico velho nunca é recotado, só o que muda de fato.
-      const previousRawInvested = previous
-        ? previous.investedOriginal ?? (previous.fxRateToBRL ? previous.investedAmount / previous.fxRateToBRL : previous.investedAmount)
-        : null;
-      if (previous && previousRawInvested != null) {
-        const deltaRaw = investedAmountRawInput - previousRawInvested;
+      //
+      // Base confirmada (17/12): só vira aporte a diferença contra um investido
+      // em dólar que o Luiz já DIGITOU (`investedOriginal`). Sem ele, o valor
+      // digitado agora vira a base e não gera aporte. Achado real: a base do
+      // AOK tinha sido deduzida (R$ ÷ cotação da foto = US$ 4.532,26); ele
+      // digitou o real do app (US$ 5.171,38) e apareceu um aporte de R$ 3.552
+      // que não existiu. Luiz: "se eu adicionar 10 usd lá, 10 usd que será o
+      // aporte, o que não pode é mostrar 3 mil reais".
+      if (previous && previous.investedOriginal != null) {
+        const deltaRaw = investedAmountRawInput - previous.investedOriginal;
         investedAmount = previous.investedAmount + deltaRaw * fxRate;
+      } else if (previous) {
+        investedAmount = previous.investedAmount; // primeira base digitada: não é aporte
       } else {
-        investedAmount = investedAmountRawInput * fxRate; // primeira vez — nada pra preservar ainda
+        investedAmount = investedAmountRawInput * fxRate; // ativo novo: entra pelo valor digitado
       }
     } else {
       investedAmount = investedAmountRawInput; // BRL: sem conversão, sem essa pegadinha
