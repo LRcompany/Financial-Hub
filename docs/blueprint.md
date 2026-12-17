@@ -2791,6 +2791,15 @@ Luiz: "eu quero saber o que foi aportado no mês, detalhes de cada aporte". O ca
 - O Dashboard continua só com o card resumido (sem a lista).
 - Verificado local com cópia de prod: dez/26 = Sofisa CDB 09/12 R$10.622,38 e 15/12 R$32.213,52, NOMAD AOK R$3.552,21, BTG AXIA25 R$241,30; desktop e mobile.
 
+### Aportes falsos de dez/26: NOMAD AOK e AXIA25 (17/12)
+
+A lista nova de aportes mostrou dois aportes que o Luiz não fez ("O Ishares não teve aporte... que é esse AXIA25?"):
+
+- **NOMAD AOK, +R$ 3.552,21.** A migração de 25/11 preencheu `investedOriginal` (investido em dólar) como investido em R$ ÷ cotação da foto. Isso dá errado, porque o investido em R$ é custo histórico, convertido pelas cotações de quando entrou. Em nov ficou US$ 4.532,26. Em 16/12 o Luiz digitou o valor real do app da Nomad (US$ 5.171,38), e a diferença de US$ 639 virou "aporte" (× cotação do dia). **Correção de dados:** dez/26 investido R$ 29.883,94 → R$ 26.331,73 (igual a nov) e `investedOriginal` de nov → 5.171,38.
+- **AXIA25, +R$ 241,30.** Recibo que apareceu no BTG em dez/26 depois de eventos da Axia (todas as movimentações de AXIA7/AXIA23 no extrato vêm sem quantidade, ou seja, evento de bolsa, não compra). Sem base no livro de custo, a posição nova assumiu investido = valor de mercado, e isso entrou como aporte. **Correção:** `CostEntry` base de custo 0 em 01/12 (fonte `ajuste_manual`), como AXIA19/AXIA21, e investido da foto de dez → 0.
+- Backup: `prod.db.bak-17dez-aok-axia25`. Depois da correção, dez/26 = só os dois CDBs do Sofisa (R$ 42.835,90).
+- **Ainda em aberto:** os dois bonds da NOMAD continuam com o investido em dólar derivado do jeito errado (US$ 828,29 e US$ 763,16). Se o Luiz digitar o valor real do app, o mesmo aporte falso aparece de novo.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.
