@@ -2801,6 +2801,13 @@ A lista nova de aportes mostrou dois aportes que o Luiz não fez ("O Ishares nã
 - **Regra mantida e blindada.** Luiz: *"O aporte da Nomad vai ser checado pelo valor investido: se eu adicionar 10 usd lá, 10 usd que será o aporte, o que não pode é mostrar 3 mil reais"*. Aporte da Nomad = diferença do investido em dólar digitado × dólar do dia, como antes, mas agora só contra uma base que ele digitou (`investedOriginal` não nulo). Sem base, o valor digitado vira a base e não gera aporte (`routes/brokers.ts`). O recotador de câmbio (`foreignFx.ts`) parou de deduzir `investedOriginal` como R$ ÷ cotação.
 - Os dois bonds da NOMAD (Brazil 2031 e Nvidia 2028) tinham base deduzida (US$ 828,29 e US$ 763,16): `investedOriginal` de nov e dez zerado (NULL) depois do deploy. O próximo valor que ele digitar vira a base.
 
+### Pix da Align repetido pelo 99 (22/12)
+
+O 99 mandou dois Pix de R$ 3.534,30 pra Align em 21/12, com ids diferentes e 71 segundos entre eles, então a trava por `externalId` não pega. O dinheiro saiu uma vez: cofrinho 5.333,06 − 1.351,75 + rendimentos 7,02 = 3.988,33; menos um Pix = 454,03, exatamente o que foi resgatado e transferido depois. Só um dos dois Pix tem resgate do cofrinho antes.
+
+- Correção de dados: o primeiro (`pluggy:641602b5…`) ficou com `isTransfer = true` (fora dos gastos), não apagado, porque o sync recriaria. Backup `prod.db.bak-22dez-align-duplicado`.
+- Não dá pra tirar automaticamente todo Pix igual no mesmo dia: os dois de R$ 600 da terapia em 09/12 são pagamentos de verdade.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.
