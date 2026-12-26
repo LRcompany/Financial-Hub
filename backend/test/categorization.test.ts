@@ -11,6 +11,10 @@ describe("isGenericDescription", () => {
     expect(isGenericDescription("MASTERCARD")).toBe(true);
     expect(isGenericDescription("MASTERCARD INTERNACIONAL")).toBe(true);
   });
+  it("Pix pro próprio nome não aprende categoria (26/12)", () => {
+    expect(isGenericDescription("LUIZ ANTONIO SOUSA RODRIGUES")).toBe(true);
+    expect(isGenericDescription("LUIZ ANTONIO MERCADO LTDA")).toBe(false);
+  });
   it("lojista de verdade continua aprendendo", () => {
     expect(isGenericDescription("UNI COMPRA SUPERMERC   MACEIO        BRA")).toBe(false);
     expect(isGenericDescription("BELLACOMPRA            MACEIO        BRA")).toBe(false);

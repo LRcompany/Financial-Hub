@@ -35,7 +35,15 @@ export async function leafExpenseCategories() {
 // TODA compra desse tipo em Supermercado. Texto genérico nunca vira regra,
 // nunca recebe sugestão e nunca é agrupado com outro na revisão — cada
 // compra é categorizada por si (a nota diz o que foi).
-const GENERIC_DESCRIPTIONS = [/^compra a vista sem juros\b/i, /^parcela de compra lojista\b/i, /^mastercard( internacional)?$/i];
+// O nome do próprio Luiz (26/12) entra na mesma regra: Pix pra conta no nome
+// dele paga plano de saúde, INSS, imposto e contador — o INSS de dez/26 entrou
+// como Plano de Saúde porque essa tinha sido a última categoria escolhida.
+const GENERIC_DESCRIPTIONS = [
+  /^compra a vista sem juros\b/i,
+  /^parcela de compra lojista\b/i,
+  /^mastercard( internacional)?$/i,
+  /^luiz antonio sousa rodrigues$/i,
+];
 export const isGenericDescription = (description: string) => GENERIC_DESCRIPTIONS.some((r) => r.test(description.trim()));
 
 /** A regra vale pra descrição se a descrição CONTÉM o padrão — ou se a

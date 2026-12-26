@@ -2808,6 +2808,13 @@ O 99 mandou dois Pix de R$ 3.534,30 pra Align em 21/12, com ids diferentes e 71 
 - Correção de dados: o primeiro (`pluggy:641602b5…`) ficou com `isTransfer = true` (fora dos gastos), não apagado, porque o sync recriaria. Backup `prod.db.bak-22dez-align-duplicado`.
 - Não dá pra tirar automaticamente todo Pix igual no mesmo dia: os dois de R$ 600 da terapia em 09/12 são pagamentos de verdade.
 
+### Pix pro próprio nome não recebe categoria automática (26/12)
+
+O Pix de R$ 1.351,75 de 18/12 (INSS, confirmado pelo Luiz) entrou como Plano de Saúde. Os Pix do 99 pra conta no nome dele pagam plano, INSS, imposto e contador, e a regra aprendida repetia a última categoria escolhida.
+
+- O nome dele entrou em `GENERIC_DESCRIPTIONS` (`categorization.ts`): não vira regra, não recebe sugestão e não é agrupado na revisão. Chega sem categoria.
+- Dados: o Pix passou pra Fiscal > Imposto e a regra antiga foi apagada. Backup `prod.db.bak-26dez-inss-categoria`.
+
 ## Decisões de navegação/IA
 
 - **"Transações" e "Dia a dia" deixaram de existir como conceitos separados** (24/08/2026) — viraram **"Orçamento"** (nav + seção do dashboard): lançamentos, meta diária e orçamento por categoria moram juntos ali, espelhando a aba "ORÇAMENTO" da planilha.
